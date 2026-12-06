@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "SamePage 书友",
-  "version": "0.2.0",
-  "description": "在知乎问题页和专栏页悬浮阅读书友，把当前页面和划线记到本机 SamePage。",
+  "version": "0.2.1",
+  "description": "在知乎问题页和专栏页悬浮阅读书友，把当前页面和划线记到线上 SamePage。",
   "permissions": [
     "cookies",
     "storage"
@@ -10,7 +10,7 @@
   "host_permissions": [
     "https://www.zhihu.com/*",
     "https://zhuanlan.zhihu.com/*",
-    "http://127.0.0.1:4181/*"
+    "https://samepage-30hq.onrender.com/*"
   ],
   "background": {
     "service_worker": "background.js"

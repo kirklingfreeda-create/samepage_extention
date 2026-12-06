@@ -1,6 +1,6 @@
 // Main-site panel snapshot with a Zhihu adapter. Regenerate with node sync-main-panel.mjs.
 (() => {
-  const origin = 'http://127.0.0.1:4181';
+  const origin = 'https://samepage-30hq.onrender.com';
   const question = /^\/question\/(\d+)(?:\/answer\/(\d+))?/.exec(location.pathname);
   const column = /^\/p\/(\d+)/.exec(location.pathname);
   if (!question && !column) return;
@@ -14,6 +14,7 @@
     : document.querySelector('.QuestionHeader-detail .RichText, .AnswerItem .RichContent-inner .RichText, .QuestionHeader-main');
   if (!titleNode || !bodyNode || document.getElementById('samepage-extension-root')) return;
   const hasArticle = true;
+  const embeddedPreview = false;
   const articleId = column ? 'zhuanlan-' + column[1] : answer ? 'zhihu-answer-' + answer : 'zhihu-question-' + question[1];
   const article = {
     id: articleId, content_id: articleId, title: titleNode.textContent.trim(),
@@ -66,7 +67,7 @@
   const request = async (path, options = {}) => {
     const reply = await chrome.runtime.sendMessage({ type: 'samepage-api', path,
       method: options.method || 'GET', body: options.body === undefined ? undefined : JSON.parse(options.body) });
-    if (!reply?.ok) throw new Error(reply?.error || '本机 SamePage 服务暂时无法连接。');
+    if (!reply?.ok) throw new Error(reply?.error || '线上 SamePage 服务暂时无法连接。');
     return reply.data;
   };
 
@@ -460,6 +461,7 @@
       } catch (error) {
         addMessage('assistant', error.message);
         renderChat();
+        guideEvent('chat-error', { message: error.message });
       }
     });
     input.addEventListener('keydown', (event) => {
@@ -866,6 +868,7 @@
           }), button('放弃草稿', '', () => box.remove()));
           box.append(row);
           generate.append(box);
+          guideEvent('journal-draft-ready');
         } catch (error) { toast(error.message); }
         actionButton.disabled = false;
       }));
@@ -935,41 +938,6 @@
       suggestActions.append(suggestButton, applySuggestion);
       suggestSection.append(suggestStatus, suggestActions);
       form.append(suggestSection);
-      const modelSection = el('section', 'sp-model-settings');
-      modelSection.append(el('h4', '', 'DeepSeek API'));
-      const modelText = status.model?.test_mode ? '当前正在使用测试模型。'
-        : status.model?.configured ? '已配置。输入新密钥可更新当前会话的配置。' : '尚未配置。';
-      modelSection.append(el('p', 'sp-field-help', modelText));
-      const keyField = el('label', 'sp-field');
-      keyField.append('DeepSeek API 密钥');
-      const keyInput = el('input');
-      keyInput.type = 'password';
-      keyInput.autocomplete = 'off';
-      keyInput.spellcheck = false;
-      keyInput.placeholder = 'sk-…';
-      keyField.append(keyInput);
-      const keyStatus = el('p', 'sp-field-help', '');
-      keyStatus.setAttribute('role', 'status');
-      const saveKey = button('保存密钥', 'sp-secondary', async () => {
-        const key = keyInput.value.trim();
-        if (!key) { keyStatus.textContent = '请先输入密钥。'; return; }
-        saveKey.disabled = true;
-        try {
-          await request('/api/reader/model-key', { method: 'POST',
-            headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ key }) });
-          keyInput.value = '';
-          keyStatus.textContent = '密钥已保存。';
-        } catch (error) {
-          keyStatus.textContent = error.message;
-        } finally {
-          saveKey.disabled = false;
-        }
-      });
-      keyInput.addEventListener('keydown', event => {
-        if (event.key === 'Enter' && !event.isComposing) { event.preventDefault(); saveKey.click(); }
-      });
-      modelSection.append(keyField, saveKey, keyStatus);
-      form.append(modelSection);
       const actions = el('div', 'sp-settings-actions'); actions.append(button('返回', 'sp-secondary', () => setTab('chat')));
       const save = button('保存偏好', 'sp-primary'); save.type = 'submit'; actions.append(save); form.append(actions);
       form.addEventListener('submit', async (event) => {
@@ -1148,6 +1116,7 @@
 
   if (hasArticle) {
     restoreHighlights();
+    if (embeddedPreview) return;
     document.addEventListener('selectionchange', () => {
       const selection = getSelection();
       const text = selection?.toString().trim();

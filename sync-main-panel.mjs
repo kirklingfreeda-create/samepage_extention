@@ -4,7 +4,7 @@ const write = (path, text) => writeFileSync(new URL(path, import.meta.url), text
 let panel = read('../frontend/services/samepage-panel.js');
 const start = panel.indexOf('  const titleNode');
 const end = panel.indexOf('  const sessionKey');
-panel = panel.slice(0,start)+`  const origin = 'http://127.0.0.1:4181';
+panel = panel.slice(0,start)+`  const origin = 'https://samepage-30hq.onrender.com';
   const question = /^\\/question\\/(\\d+)(?:\\/answer\\/(\\d+))?/.exec(location.pathname);
   const column = /^\\/p\\/(\\d+)/.exec(location.pathname);
   if (!question && !column) return;
@@ -18,6 +18,7 @@ panel = panel.slice(0,start)+`  const origin = 'http://127.0.0.1:4181';
     : document.querySelector('.QuestionHeader-detail .RichText, .AnswerItem .RichContent-inner .RichText, .QuestionHeader-main');
   if (!titleNode || !bodyNode || document.getElementById('samepage-extension-root')) return;
   const hasArticle = true;
+  const embeddedPreview = false;
   const articleId = column ? 'zhuanlan-' + column[1] : answer ? 'zhihu-answer-' + answer : 'zhihu-question-' + question[1];
   const article = {
     id: articleId, content_id: articleId, title: titleNode.textContent.trim(),
@@ -47,7 +48,7 @@ replace(`    const response = await fetch(path, options);
     if (!response.ok) throw new Error(data.message || data.error || '请求失败，请稍后重试。');
     return data;`,`    const reply = await chrome.runtime.sendMessage({ type: 'samepage-api', path,
       method: options.method || 'GET', body: options.body === undefined ? undefined : JSON.parse(options.body) });
-    if (!reply?.ok) throw new Error(reply?.error || '本机 SamePage 服务暂时无法连接。');
+    if (!reply?.ok) throw new Error(reply?.error || '线上 SamePage 服务暂时无法连接。');
     return reply.data;`);
 for (const node of ['toastNode','side','launcher','markButton']) replace('document.body.append('+node+');','ui.append('+node+');');
 replace("!markButton.contains(event.target)", "!event.composedPath().includes(markButton)");

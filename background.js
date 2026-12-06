@@ -1,16 +1,16 @@
-const ORIGIN = "http://127.0.0.1:4181";
+const ORIGIN = "https://samepage-30hq.onrender.com";
 
 chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
   if (message?.type !== "samepage-api" || sender.id !== chrome.runtime.id || !sender.tab) return;
-  callLocal(message.path, message.method, message.body)
+  callBackend(message.path, message.method, message.body)
     .then(sendResponse)
-    .catch((error) => sendResponse({ ok: false, status: 0, error: error.message || "无法连接本机 SamePage" }));
+    .catch((error) => sendResponse({ ok: false, status: 0, error: error.message || "无法连接线上 SamePage" }));
   return true;
 });
 
-async function callLocal(path, method, body) {
+async function callBackend(path, method, body) {
   if (typeof path !== "string" || !path.startsWith("/api/")) {
-    return { ok: false, status: 400, error: "只访问本机阅读接口" };
+    return { ok: false, status: 400, error: "只访问线上阅读接口" };
   }
   const verb = method || "GET";
   const headers = { Accept: "application/json" };
@@ -26,12 +26,12 @@ async function callLocal(path, method, body) {
       credentials: "include",
     });
   } catch {
-    return { ok: false, status: 0, error: "本机 SamePage 没有打开。请先在项目里启动服务，再刷新这个知乎页面。" };
+    return { ok: false, status: 0, error: "线上 SamePage 暂时无法连接，请稍后重试。" };
   }
   await rememberSession(response);
   const data = await response.json().catch(() => ({}));
   if (!response.ok) {
-    return { ok: false, status: response.status, error: data.message || data.error || "本机服务没有完成这次记录", data };
+    return { ok: false, status: response.status, error: data.message || data.error || "线上服务没有完成这次记录", data };
   }
   return { ok: true, status: response.status, data };
 }
